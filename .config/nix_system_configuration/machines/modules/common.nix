@@ -82,7 +82,7 @@
 
   users.users.${username} = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "networkmanager" "video" ];
+    extraGroups = [ "wheel" "networkmanager" "video" "disk" "storage" ];
     packages = with pkgs; [ vim ];
   };
 
