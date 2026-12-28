@@ -5,7 +5,6 @@
         # shell basics
         adwaita-fonts
         nerd-fonts.symbols-only  # Symbols Nerd Font — required by Doom Emacs (nerd-icons)
-        alacritty
 
         # CLI util
         imagemagick # do things with images
@@ -45,5 +44,13 @@
 
     fonts.fontconfig.enable = true; # make fonts available
 
-    programs.alacritty.enable = true;
+    # terminal: stylix themes ghostty (colors, font)
+    programs.ghostty.enable = true;
+
+    # central default terminal: launch via `xdg-terminal-exec [cmd]` everywhere,
+    # switch terminals by changing the desktop ID here
+    xdg.terminal-exec = {
+        enable = true;
+        settings.default = [ "com.mitchellh.ghostty.desktop" ];
+    };
 }

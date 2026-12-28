@@ -65,11 +65,11 @@ in {
     systemd.enable = true; # enable sway-session.target
     config = {
       modifier = wmCfg.modifier;
-      terminal = "alacritty";
+      terminal = "xdg-terminal-exec";
       fonts = wmCfg.fonts;
       startup = [ # Programs to run on startup
         { command = "firefox"; }
-        { command = "alacritty"; }
+        { command = "xdg-terminal-exec"; }
         { command = "emacs"; }
         { command = "${pkgs.networkmanagerapplet}/bin/nm-applet"; }
         { # setup screens
@@ -222,24 +222,6 @@ in {
     font = {
       name = "Adwaita";
       size = 8;
-    };
-  };
-
-  programs.alacritty = {
-    enable = true;
-
-    settings = {
-      font = {
-        size = 10;
-        normal.family = "Adwaita Mono";
-      };
-
-      colors = colorscheme // {
-        cursor = {
-          text = colorscheme.primary.foreground;
-          cursor = colorscheme.normal.blue;
-        };
-      };
     };
   };
 
@@ -407,7 +389,7 @@ in {
             "{device_alias}	{device_address}	{device_battery_percentage}%";
           on-click =
             "bluetoothctl power $(bluetoothctl show | grep -q 'Powered: yes' && echo off || echo on)";
-          on-click-right = "alacritty --command ${pkgs.bluetui}/bin/bluetui";
+          on-click-right = "xdg-terminal-exec ${pkgs.bluetui}/bin/bluetui";
         };
 
       };

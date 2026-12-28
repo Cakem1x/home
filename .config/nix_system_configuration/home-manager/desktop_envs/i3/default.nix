@@ -60,7 +60,7 @@ in
     enable = true;
     config = {
       modifier = "Mod4";
-      terminal = "alacritty";
+      terminal = "xdg-terminal-exec";
       workspaceAutoBackAndForth = true;
       menu = "${pkgs.rofi}/bin/rofi -show drun";
       gaps = {
