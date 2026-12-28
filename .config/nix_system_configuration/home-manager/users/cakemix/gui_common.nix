@@ -35,6 +35,7 @@
 
         # other apps
         firefox
+        orca-ide # ADE for running parallel coding agents (numtide/llm-agents.nix)
         xournalpp # view pdfs & add text/imgs
         gimp # edit imgs
         pinta # simple img editor (paint like)

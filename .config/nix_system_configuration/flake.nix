@@ -19,11 +19,12 @@
       url = github:nix-community/stylix;
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    claude-code.url = "github:sadjow/claude-code-nix";
+    # agentic coding tools (orca ADE, etc.) - don't follow nixpkgs so numtide's binary cache hits
+    llm-agents.url = github:numtide/llm-agents.nix;
 
   };
 
-  outputs = { self, nixpkgs, home-manager, claude-code, ... } @ inputs:
+  outputs = { self, nixpkgs, home-manager, llm-agents, ... } @ inputs:
     let
       system = "x86_64-linux";
       pkgs = import nixpkgs {
@@ -33,7 +34,22 @@
           allowUnfree = true; # spotify, claude code :/
           nvidia.acceptLicense = true;
         };
-        overlays = [ claude-code.overlays.default ];
+        overlays = [
+          (final: prev: {
+            # nixpkgs' `orca` is the GNOME screen reader, so expose this as orca-ide
+            orca-ide = llm-agents.packages.${system}.orca;
+            inherit (llm-agents.packages.${system}) claude-code codex;
+          })
+          # nixpkgs recently enabled pythonMetadataCheckHook for python apps; these fail it
+          # because their pname differs from the PyPI name (cmakelang, ranger-fm) and are
+          # broken on Hydra too. Remove once the fixes reach nixos-unstable.
+          (final: prev:
+            let skipMetadataCheck = pkg: pkg.overrideAttrs { dontCheckPythonMetadata = true; };
+            in {
+              cmake-format = skipMetadataCheck prev.cmake-format;
+              ranger = skipMetadataCheck prev.ranger;
+            })
+        ];
       };
     in {
       nixosConfigurations = {
