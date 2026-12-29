@@ -110,7 +110,7 @@
   "modules-center": [
     "clock"
   ],
-  "height": 26,
+  "height": 23,
   "spacing": 0,
   "clock": {
     "format": "{:%a %d. %b   %H:%M}",
@@ -132,6 +132,6 @@
   },
   "tray": {
     "spacing": 8,
-    "icon-size": 16
+    "icon-size": 15
   }
 }
