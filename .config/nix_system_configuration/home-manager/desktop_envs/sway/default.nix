@@ -3,11 +3,7 @@
 let
   mod = "Mod4";
   alt = "Mod1";
-  # skip if already locked, e.g. when suspending after the idle lock
-  # (nix wraps swaylock, so the process is called .swaylock-wrapped)
-  lockCommand = "${pkgs.writeShellScript "lock-screen" ''
-    ${pkgs.procps}/bin/pgrep -u "$UID" '^\.?swaylock' > /dev/null || exec ${pkgs.swaylock}/bin/swaylock -f
-  ''}";
+  lockCommand = "${pkgs.swaylock}/bin/swaylock -f"; # does nothing if already locked
   swaymsg = "${pkgs.sway}/bin/swaymsg";
   wpctlCmd = "${pkgs.wireplumber}/bin/wpctl";
   playerctlCmd = "${pkgs.playerctl}/bin/playerctl";
@@ -20,25 +16,10 @@ let
     "3" = "3: doom";
     "8" = "8: music";
   };
-
-  # i3 has `move workspace to output next`, sway doesn't
-  workspaceToNextOutput = pkgs.writeShellScript "workspace-to-next-output" ''
-    next="$(${swaymsg} -t get_outputs | ${pkgs.jq}/bin/jq -r \
-      '[.[] | select(.active)] | .[(map(.focused) | index(true) + 1) % length].name')"
-    ${swaymsg} move workspace to output "\"$next\""
-  '';
-
-  # save / restore monitor layouts
-  monitors = pkgs.writeShellApplication {
-    name = "monitors";
-    runtimeInputs = [ pkgs.coreutils config.services.shikane.package pkgs.wdisplays ];
-    text = builtins.readFile ./monitors.sh;
-  };
 in {
   home.packages = with pkgs; [
     brightnessctl
     wdisplays # GUI for display setup
-    monitors # save & auto-apply display setups
     pavucontrol # GUI to control sound input and output
     playerctl # control playback (e.g. spotify, vlc)
     fuzzel # run applications
@@ -128,7 +109,13 @@ in {
 
       keybindings = lib.mkOptionDefault ({
         "${alt}+Ctrl+l" = "exec ${lockCommand}";
-        "${mod}+m" = "exec ${workspaceToNextOutput}";
+
+        # Move workspace to another monitor
+        "${mod}+Ctrl+h" = "move workspace to output left";
+        "${mod}+Ctrl+j" = "move workspace to output down";
+        "${mod}+Ctrl+k" = "move workspace to output up";
+        "${mod}+Ctrl+l" = "move workspace to output right";
+
         "${mod}+space" = "input type:keyboard xkb_switch_layout next";
         "Print" = "exec ${config.services.flameshot.package}/bin/flameshot gui";
 
@@ -188,13 +175,9 @@ in {
     ];
   };
 
-  # Applies saved monitor layouts. Profiles are managed with the `monitors` script instead of nix,
-  # so that a new layout can be saved without a rebuild.
+  # Applies saved monitor layouts. The profiles are in ~/.config/shikane/config.toml instead of nix,
+  # so that a new layout can be saved without a rebuild. That file explains how.
   services.shikane.enable = true;
-  systemd.user.services.shikane.Service = {
-    ExecStartPre = "${monitors}/bin/monitors build";
-    Restart = "on-failure";
-  };
 
   # screenshots; settings are in ~/.config/flameshot/flameshot.ini, flameshot edits them itself
   services.flameshot.enable = true;

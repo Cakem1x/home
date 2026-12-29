@@ -1,0 +1,17 @@
+# Monitor layouts. shikane applies a profile when exactly its monitors are connected.
+#
+# Save a new layout:
+#   1. arrange the monitors with wdisplays
+#   2. shikanectl export NAME >> ~/.config/shikane/config.toml
+#   3. shikanectl reload
+# To replace a layout, delete its old [[profile]] block first.
+
+# laptop screen only; brings the internal screen back after undocking
+[[profile]]
+name = "laptop"
+
+[[profile.output]]
+search = "n=eDP-1"
+enable = true
+scale = 1.5
+position = "0,0"
