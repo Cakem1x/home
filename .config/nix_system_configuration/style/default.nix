@@ -32,6 +32,13 @@ in
                 name = "Adwaita Mono";
             };
 
+            sizes.applications = 10; # also used for terminals
+        };
+        icons = {
+            enable = true;
+            package = pkgs.papirus-icon-theme;
+            light = "Papirus-Light";
+            dark = "Papirus-Light"; # stylix uses this one, unless `polarity` is set to light
         };
     };
 }
