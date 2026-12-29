@@ -6,9 +6,10 @@
     # TODO breaks atm due to qt6 build issue ../style
     inputs.nixos-hardware.nixosModules.framework-11th-gen-intel
     (modulesPath + "/installer/scan/not-detected.nix")
-    ./modules/niri_desktop.nix
+    ./modules/sway_desktop.nix
     ./modules/bluetooth.nix
     ./modules/notebook.nix
+    ./modules/hibernate.nix
     ./modules/docker.nix
     ./modules/vm_stuff.nix
     ./modules/gaming.nix

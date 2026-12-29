@@ -1,494 +1,208 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, options, pkgs, ... }:
 
 let
-  # Solarized Light theme, adapted from https://github.com/alacritty/alacritty-theme and doom-solarized-light
-  transformColorForCss = colorWith0xPrefix:
-    "#${builtins.substring 2 6 colorWith0xPrefix}";
-  transformColorForRRGGBB = colorWith0xPrefix:
-    "${builtins.substring 2 6 colorWith0xPrefix}";
-  colorscheme = {
-    primary = {
-      background = "0xfdf6e3";
-      foreground = "0x556b72";
-    };
-    normal = {
-      black = "0x073642";
-      red = "0xdc322f";
-      green = "0x859900";
-      yellow = "0xb58900";
-      blue = "0x268bd2";
-      magenta = "0xd33682";
-      cyan = "0x2aa198";
-      white = "0xeee8d5";
-    };
-    bright = {
-      black = "0x002b36";
-      red = "0xcb4b16";
-      green = "0x586e75";
-      yellow = "0x657b83";
-      blue = "0x839496";
-      magenta = "0x6c71c4";
-      cyan = "0x93a1a1";
-      white = "0xfdf6e3";
-    };
+  mod = "Mod4";
+  alt = "Mod1";
+  # skip if already locked, e.g. when suspending after the idle lock
+  # (nix wraps swaylock, so the process is called .swaylock-wrapped)
+  lockCommand = "${pkgs.writeShellScript "lock-screen" ''
+    ${pkgs.procps}/bin/pgrep -u "$UID" '^\.?swaylock' > /dev/null || exec ${pkgs.swaylock}/bin/swaylock -f
+  ''}";
+  swaymsg = "${pkgs.sway}/bin/swaymsg";
+  wpctlCmd = "${pkgs.wireplumber}/bin/wpctl";
+  playerctlCmd = "${pkgs.playerctl}/bin/playerctl";
+  brightnessctlCmd = "${pkgs.brightnessctl}/bin/brightnessctl --class=backlight";
+
+  # workspaces with a fixed purpose, all others are just numbers
+  workspaces = {
+    "1" = "1: term";
+    "2" = "2: www";
+    "3" = "3: doom";
+    "8" = "8: music";
   };
 
-  wmCfg = {
-    modifier = "Mod4";
-    fonts = {
-      names = [ "Adwaita" "FontAwesome" ];
-      size = 8.0;
-    };
-    wsNames = [ "1 " "2 󰈹" "3 ✎" "4" "5" "6" "7" "8 ♪" "9" ];
-  };
+  # i3 has `move workspace to output next`, sway doesn't
+  workspaceToNextOutput = pkgs.writeShellScript "workspace-to-next-output" ''
+    next="$(${swaymsg} -t get_outputs | ${pkgs.jq}/bin/jq -r \
+      '[.[] | select(.active)] | .[(map(.focused) | index(true) + 1) % length].name')"
+    ${swaymsg} move workspace to output "\"$next\""
+  '';
 
-  lockCommand = "${pkgs.swaylock}/bin/swaylock -f -c ${
-      transformColorForRRGGBB colorscheme.primary.background
-    }";
-  pactlBin = "${pkgs.pulseaudio}/bin/pactl";
+  # save / restore monitor layouts
+  monitors = pkgs.writeShellApplication {
+    name = "monitors";
+    runtimeInputs = [ pkgs.coreutils config.services.shikane.package pkgs.wdisplays ];
+    text = builtins.readFile ./monitors.sh;
+  };
 in {
-
   home.packages = with pkgs; [
+    brightnessctl
     wdisplays # GUI for display setup
-    pavucontrol # control sound input and output
+    monitors # save & auto-apply display setups
+    pavucontrol # GUI to control sound input and output
     playerctl # control playback (e.g. spotify, vlc)
     fuzzel # run applications
-    # screenshot:
-    slurp # pick screens / areas
-    satty # annotate pics
-    grim # grab wayland screen contents
+    waybar
+    bluetui
+    networkmanagerapplet
+    nerd-fonts.symbols-only # used in waybar
   ];
 
+  fonts.fontconfig.enable = true; # make installed fonts discoverable
+
+  services.mako = {
+    enable = true;
+    settings.default-timeout = 3000; # ms
+  };
+  services.blueman-applet.enable = true;
+  services.network-manager-applet.enable = true;
+
+  # colors, fonts and wallpaper are set by stylix
   wayland.windowManager.sway = {
     enable = true;
     wrapperFeatures.gtk = true; # so that gtk works properly
-    systemd.enable = true; # enable sway-session.target
+    systemd = {
+      enable = true; # enable sway-session.target
+      # PATH: so that apps started by user services (e.g. links opened via portal) are found
+      variables = options.wayland.windowManager.sway.systemd.variables.default ++ [ "PATH" ];
+    };
     config = {
-      modifier = wmCfg.modifier;
+      modifier = mod;
       terminal = "xdg-terminal-exec";
-      fonts = wmCfg.fonts;
-      startup = [ # Programs to run on startup
-        { command = "firefox"; }
+      menu = "${pkgs.fuzzel}/bin/fuzzel";
+      workspaceAutoBackAndForth = true;
+      gaps = {
+        inner = 6;
+        outer = 2;
+      };
+
+      startup = [
         { command = "xdg-terminal-exec"; }
+        { command = "firefox"; }
         { command = "emacs"; }
-        { command = "${pkgs.networkmanagerapplet}/bin/nm-applet"; }
-        { # setup screens
-          command = "${pkgs.shikane}/bin/shikane";
-          always = true;
-        }
-        { # setup wallpaper
-          command =
-            "${pkgs.swaybg}/bin/swaybg -i ${config.stylix.image} --mode fill";
-          always = true;
-        }
+        # a config reload resets the outputs, so let shikane apply its profile again
+        { command = "${config.services.shikane.package}/bin/shikanectl reload"; always = true; }
       ];
-      input = { "*" = { xkb_layout = "eu"; }; };
+
+      input = {
+        "type:keyboard" = {
+          xkb_layout = "eu,de";
+          xkb_variant = ",nodeadkeys";
+          xkb_numlock = "enabled";
+        };
+        "type:touchpad" = {
+          tap = "enabled";
+          natural_scroll = "enabled";
+        };
+      };
+      output."eDP-1".scale = "1.5";
+
       bars = [{
-        fonts = wmCfg.fonts;
         command = "${pkgs.waybar}/bin/waybar";
       }];
 
-      # sway window styling
-      window.hideEdgeBorders = "smart";
-      window.border = 3;
-      gaps.smartGaps = true;
-      gaps.inner = 7;
-      colors = {
-        unfocused = {
-          background = transformColorForCss colorscheme.primary.background;
-          border = transformColorForCss colorscheme.primary.foreground;
-          childBorder = transformColorForCss colorscheme.primary.background;
-          indicator = transformColorForCss colorscheme.primary.foreground;
-          text = transformColorForCss colorscheme.primary.foreground;
-        };
-        focused = {
-          background = transformColorForCss colorscheme.normal.blue;
-          border = transformColorForCss colorscheme.bright.blue;
-          childBorder = transformColorForCss colorscheme.normal.blue;
-          indicator = transformColorForCss colorscheme.primary.background;
-          text = transformColorForCss colorscheme.primary.background;
-        };
-        focusedInactive = {
-          background = transformColorForCss colorscheme.normal.magenta;
-          border = transformColorForCss colorscheme.bright.magenta;
-          childBorder = transformColorForCss colorscheme.normal.magenta;
-          indicator = transformColorForCss colorscheme.primary.background;
-          text = transformColorForCss colorscheme.primary.background;
-        };
-        urgent = {
-          background = transformColorForCss colorscheme.normal.red;
-          border = transformColorForCss colorscheme.bright.red;
-          childBorder = transformColorForCss colorscheme.normal.red;
-          indicator = transformColorForCss colorscheme.primary.background;
-          text = transformColorForCss colorscheme.primary.background;
-        };
-      };
-
-      workspaceAutoBackAndForth = true;
+      # app_id: wayland apps, class: X11 apps
       assigns = {
-        ${builtins.elemAt wmCfg.wsNames 1} = [{ app_id = "firefox"; }];
-        ${builtins.elemAt wmCfg.wsNames 2} = [{ app_id = "emacs"; }];
-        ${builtins.elemAt wmCfg.wsNames 7} = [{ class = "^Spotify"; }];
+        ${workspaces."2"} = [{ app_id = "(?i)^firefox$"; }];
+        ${workspaces."3"} = [{ app_id = "(?i)^emacs$"; }];
+        ${workspaces."8"} = [{ app_id = "(?i)^spotify$"; } { class = "(?i)^spotify$"; }];
       };
-      keybindings = lib.mkOptionDefault (let
-        otherBindings = {
-          # Use pactl to adjust volume in PulseAudio.
-          XF86AudioRaiseVolume =
-            "exec ${pactlBin} set-sink-volume @DEFAULT_SINK@ +5%";
-          XF86AudioLowerVolume =
-            "exec ${pactlBin} set-sink-volume @DEFAULT_SINK@ -5%";
-          XF86AudioMute = "exec ${pactlBin} set-sink-mute @DEFAULT_SINK@ toggle";
-          XF86AudioMicMute =
-            "exec ${pactlBin} set-source-mute @DEFAULT_SOURCE@ toggle";
-          XF86AudioMedia = "exec ${pactlBin} set-source-mute @DEFAULT_SOURCE@ toggle";
-          Pause = "exec ${pactlBin} set-source-mute @DEFAULT_SOURCE@ toggle";
+      window = {
+        border = 2;
+        commands = [
+          { criteria.app_id = "(?i)^firefox$"; command = "border none"; }
+          { criteria = { app_id = "(?i)^firefox$"; title = "^Picture-in-Picture$"; }; command = "floating enable, sticky enable"; }
+          { criteria.app_id = "(?i)qemu"; command = "floating enable"; }
+          { criteria.class = "(?i)qemu"; command = "floating enable"; }
+          # firefox only inhibits idling itself if it had the keyboard focus
+          { criteria.app_id = "(?i)^firefox$"; command = "inhibit_idle fullscreen"; }
+          # vlc asks via org.freedesktop.ScreenSaver not to idle, which sway doesn't provide
+          { criteria.app_id = "(?i)^(org\\.videolan\\.)?vlc$"; command = "inhibit_idle visible"; }
+          { criteria.class = "(?i)^vlc$"; command = "inhibit_idle visible"; }
+          # steam games
+          { criteria.class = "^steam_app_"; command = "inhibit_idle focus"; }
+          { criteria.app_id = "^gamescope$"; command = "inhibit_idle focus"; }
+        ];
+      };
 
-          # screenshot
-          Print = ''exec ${pkgs.grim}/bin/grim -g "$(${pkgs.slurp}/bin/slurp -o -r -c '${transformColorForCss colorscheme.normal.yellow}')" -t ppm - | ${pkgs.satty}/bin/satty --filename - --output-filename $HOME/screenshots/screenshot_$(date '+%y-%m-%d_%H-%M-%S_%N').png'';
+      keybindings = lib.mkOptionDefault ({
+        "${alt}+Ctrl+l" = "exec ${lockCommand}";
+        "${mod}+m" = "exec ${workspaceToNextOutput}";
+        "${mod}+space" = "input type:keyboard xkb_switch_layout next";
+        "Print" = "exec ${config.services.flameshot.package}/bin/flameshot gui";
 
-          # Brightness keys
-          XF86MonBrightnessUp = "exec light -A 10";
-          XF86MonBrightnessDown = "exec light -U 10";
+        # Split orientation
+        "${mod}+i" = "splith";
+        "${mod}+o" = "splitv";
 
-          # Media keys
-          XF86AudioPrev = "exec playerctl previous";
-          XF86AudioPlay = "exec playerctl play-pause";
-          XF86AudioNext = "exec playerctl next";
+        # Floating toggles
+        "${alt}+Shift+space" = "floating toggle";
+        "${alt}+space" = "focus mode_toggle";
 
-          "${wmCfg.modifier}+m" = ''
-            exec "swaymsg -t get_outputs | ${pkgs.jq}/bin/jq '[.[] | select(.active == true)] | .[(map(.focused) | index(true) + 1) % length].name' |xargs swaymsg move workspace to"'';
+        # Audio
+        "--locked XF86AudioRaiseVolume" = "exec ${wpctlCmd} set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+";
+        "--locked XF86AudioLowerVolume" = "exec ${wpctlCmd} set-volume @DEFAULT_AUDIO_SINK@ 5%-";
+        "--locked XF86AudioMute" = "exec ${wpctlCmd} set-mute @DEFAULT_AUDIO_SINK@ toggle";
+        "--locked XF86AudioMicMute" = "exec ${wpctlCmd} set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
+        "--locked XF86AudioMedia" = "exec ${wpctlCmd} set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
+        "--locked Pause" = "exec ${wpctlCmd} set-mute @DEFAULT_AUDIO_SOURCE@ toggle";
+        "--locked XF86AudioPrev" = "exec ${playerctlCmd} previous";
+        "--locked XF86AudioPlay" = "exec ${playerctlCmd} play-pause";
+        "--locked XF86AudioNext" = "exec ${playerctlCmd} next";
 
-          "Ctrl+Alt+l" = "exec ${lockCommand}"; # lock screen
-
-          "Mod4+Shift+r" = "reload";
-          "${wmCfg.modifier}+d" =
-            "exec ${pkgs.fuzzel}/bin/fuzzel"; # Run applications
-        };
-
-        switchBindings = builtins.listToAttrs (lib.imap (i: name: {
-          name = "${wmCfg.modifier}+${toString i}";
-          value = "workspace ${name}";
-        }) wmCfg.wsNames);
-
-        moveBindings = builtins.listToAttrs (lib.imap (i: name: {
-          name = "${wmCfg.modifier}+Shift+${toString i}";
-          value = "move container to workspace ${name}";
-        }) wmCfg.wsNames);
-
-      in switchBindings // moveBindings // otherBindings);
+        # Brightness
+        "--locked XF86MonBrightnessUp" = "exec ${brightnessctlCmd} set +10%";
+        "--locked XF86MonBrightnessDown" = "exec ${brightnessctlCmd} set 10%-";
+      } // lib.concatMapAttrs (key: name: {
+        "${mod}+${key}" = "workspace number \"${name}\"";
+        "${mod}+Shift+${key}" = "move container to workspace number \"${name}\"";
+      }) workspaces);
     };
   };
 
+  programs.swaylock.enable = true;
+  stylix.targets.swaylock.enable = true;
+
   services.swayidle = {
     enable = true;
-    package = pkgs.swayidle;
-    events = [
-      {
-        event = "before-sleep";
-        command = lockCommand;
-      }
-      {
-        event = "lock";
-        command = lockCommand;
-      }
-    ];
+    events = {
+      before-sleep = lockCommand;
+      after-resume = "${swaymsg} 'output * power on'";
+      lock = lockCommand;
+    };
     timeouts = [
       {
         timeout = 300;
-        command = "${pkgs.sway}/bin/swaymsg 'output * dpms off'";
-        resumeCommand = "${pkgs.sway}/bin/swaymsg 'output * dpms on'";
+        command = "${swaymsg} 'output * power off'";
+        resumeCommand = "${swaymsg} 'output * power on'";
       }
       {
         timeout = 305;
         command = lockCommand;
       }
+      {
+        timeout = 900;
+        command = "${pkgs.systemd}/bin/systemctl sleep"; # locks via before-sleep
+      }
     ];
   };
 
-  gtk = {
-    enable = true;
-    theme = {
-      package = pkgs.gnome-themes-extra;
-      name = "Adwaita";
-    };
-    iconTheme = {
-      package = pkgs.adwaita-icon-theme;
-      name = "Adwaita";
-    };
-    cursorTheme = {
-      package = pkgs.adwaita-icon-theme;
-      name = "Adwaita";
-    };
-    font = {
-      name = "Adwaita";
-      size = 8;
-    };
+  # Applies saved monitor layouts. Profiles are managed with the `monitors` script instead of nix,
+  # so that a new layout can be saved without a rebuild.
+  services.shikane.enable = true;
+  systemd.user.services.shikane.Service = {
+    ExecStartPre = "${monitors}/bin/monitors build";
+    Restart = "on-failure";
   };
 
-  programs.waybar = {
-    enable = true;
+  # screenshots; settings are in ~/.config/flameshot/flameshot.ini, flameshot edits them itself
+  services.flameshot.enable = true;
 
-    settings = {
-      topBar = {
-        layer = "top";
-        position = "top";
-
-        modules-left = [ "sway/workspaces" "sway/mode" ];
-        "sway/mode".format = "{}";
-
-        modules-center = [ "sway/window" ];
-
-        modules-right = [
-          "idle_inhibitor"
-          "network"
-          "battery"
-          "bluetooth"
-          "pulseaudio#output"
-          "pulseaudio#input"
-          "backlight"
-          "memory"
-          "cpu"
-          "temperature"
-          "load"
-          "clock#date"
-          "clock#time"
-          "tray"
-        ];
-
-        idle_inhibitor = {
-          format = "{icon}";
-          format-icons = {
-            activated = "";
-            deactivated = "";
-          };
-        };
-
-        "sway/window" = {
-          max-length = 60;
-          all-outputs = true;
-        };
-
-        network = {
-          format = "{ifname}";
-          format-wifi = "{signalStrength}% {essid}";
-          format-ethernet = " {ipaddr}/{cidr}";
-          format-disconnected = "󰖪";
-          tooltip-format = "{bandwidthUpBytes} {bandwidthDownBytes}";
-          max-length = 15;
-        };
-
-        battery = {
-          states = {
-            warning = 30;
-            critical = 15;
-          };
-          format = "{icon} {capacity}%";
-          format-charging = "󱐋 {capacity}%";
-          interval = 30;
-          format-icons = [ "󰂎" "󰁼" "󰁿" "󰂁" "󰁹" ];
-          tooltip = true;
-        };
-
-        "pulseaudio#input" = {
-          format-source = " {volume}%";
-          format-source-muted = " off";
-          format = "{format_source}";
-          max-volume = 100;
-          on-click = "pactl set-source-mute @DEFAULT_SOURCE@ toggle";
-          on-scroll-up = "pactl set-source-volume @DEFAULT_SOURCE@ +1%";
-          on-scroll-down = "pactl set-source-volume @DEFAULT_SOURCE@ -1%";
-          on-click-right = "pavucontrol -t 4";
-        };
-        "pulseaudio#output" = {
-          format = "{icon} {volume}%";
-          format-muted = "󰖁 off";
-          format-icons = { default = [ "" "" "" ]; };
-          max-volume = 100;
-          on-click = "pactl -- set-sink-mute @DEFAULT_SINK@ toggle";
-          on-click-right = "pavucontrol -t 3";
-        };
-        temperature = {
-          format = " {temperatureC}°C";
-          thermal-zone = 4; # CPU
-          critical-threshold = 80;
-        };
-        memory = {
-          format = " {percentage}%";
-          tooltip = true;
-          tooltip-format = "RAM {used:0.2f}G/{total:0.2f}G";
-        };
-
-        cpu = {
-          format = " {usage}%";
-          tooltip = true;
-        };
-
-        load = {
-          interval = 1;
-          format = "󱤎 {load1}";
-          max-length = 10;
-        };
-
-        "clock#date" = {
-          format = "󰃮 {:%Y-%m-%d}";
-          tooltip = true;
-          tooltip-format = "{calendar}";
-          calendar = {
-            mode = "month";
-            mode-mon-col = 3;
-            weeks-pos = "right";
-            format = {
-              months = "<span><b>{}</b></span>";
-              weeks = "<span color='${
-                  transformColorForCss colorscheme.normal.yellow
-                }'><b>W{}</b></span>";
-              weekdays = "<span><b>{}</b></span>";
-              today = "<span color='${
-                  transformColorForCss colorscheme.normal.blue
-                }'><b><u>{}</u></b></span>";
-            };
-          };
-          actions = {
-            on-scroll-forward = "shift_up";
-            on-scroll-backward = "shift_down";
-          };
-        };
-
-        "clock#time" = {
-          format = " {:%H:%M}";
-          interval = 60;
-        };
-
-        backlight = {
-          device = "intel_backlight";
-          format = "{icon} {percent}%";
-          tooltip = true;
-          tooltip-format = "Sceen Brightness {percent}%";
-          format-icons = [ "󰃞" "󰃝" "󰃟" "󰃠" ];
-        };
-
-        bluetooth = {
-          format = " {status}";
-          format-connected = " {device_alias}";
-          format-connected-battery =
-            " {device_alias} {device_battery_percentage}%";
-          # format-device-preference = [ "device1"; "device2" ]; # preference list deciding the displayed device
-          tooltip-format = ''
-            {controller_alias}	{controller_address}
-
-            {num_connections} connected'';
-          tooltip-format-connected = ''
-            {controller_alias}	{controller_address}
-
-            {num_connections} connected
-
-            {device_enumerate}'';
-          tooltip-format-enumerate-connected =
-            "{device_alias}	{device_address}";
-          tooltip-format-enumerate-connected-battery =
-            "{device_alias}	{device_address}	{device_battery_percentage}%";
-          on-click =
-            "bluetoothctl power $(bluetoothctl show | grep -q 'Powered: yes' && echo off || echo on)";
-          on-click-right = "xdg-terminal-exec ${pkgs.bluetui}/bin/bluetui";
-        };
-
-      };
-    };
-
-    style = ''
-      * {
-        border: none;
-        border-radius: 0px;
-        min-height: 0;
-      }
-
-      window#waybar {
-        background-color: transparent;
-      }
-
-      /* Common module styling */
-      .module {
-        border: 1px solid;
-        padding: 2px;
-        margin: 0 2px;
-        color: ${transformColorForCss colorscheme.primary.foreground};
-        border-color: ${transformColorForCss colorscheme.primary.foreground};
-        background-color: ${
-          transformColorForCss colorscheme.primary.background
-        };
-      }
-
-      /* Tooltips */
-      tooltip {
-        background-color: ${
-          transformColorForCss colorscheme.primary.background
-        };
-        border: 1px solid;
-        border-color: ${transformColorForCss colorscheme.primary.foreground};
-
-      }
-      tooltip label {
-        text-shadow: none;
-        color: ${transformColorForCss colorscheme.primary.foreground};
-      }
-
-      /* Workspace module styling */
-      #workspaces {
-        border: none;
-        padding: 0px;
-        margin: 0px;
-      }
-      #workspaces .text-button {
-        border: 1px solid;
-        padding: 2px;
-        margin: 0 2px;
-        color: ${transformColorForCss colorscheme.primary.foreground};
-        border-color: ${transformColorForCss colorscheme.primary.foreground};
-        background-color: ${
-          transformColorForCss colorscheme.primary.background
-        };
-      }
-      #workspaces button.focused {
-        background-color: ${transformColorForCss colorscheme.normal.blue};
-        color: ${transformColorForCss colorscheme.primary.background};
-      }
-      #workspaces button.urgent {
-        background-color: ${transformColorForCss colorscheme.normal.red};
-        color: ${transformColorForCss colorscheme.primary.background};
-      }
-      #workspaces button:hover {
-        color: ${transformColorForCss colorscheme.normal.blue};
-        background-color: ${transformColorForCss colorscheme.normal.blue};
-      }
-
-      #mode {
-        color: ${transformColorForCss colorscheme.primary.background};
-        background-color: ${transformColorForCss colorscheme.normal.yellow};
-      }
-
-      #network.disconnected {
-        color: ${transformColorForCss colorscheme.primary.background};
-        background-color: ${transformColorForCss colorscheme.normal.yellow};
-      }
-
-      #idle_inhibitor.activated {
-        color: ${transformColorForCss colorscheme.primary.background};
-        background-color: ${transformColorForCss colorscheme.normal.blue};
-      }
-
-      #tray {
-        background-color: transparent;
-        border: none;
-      }
-
-      #tray > .passive {
-        -gtk-icon-effect: dim;
-      }
-
-      #tray > .needs-attention {
-        -gtk-icon-effect: highlight;
-        background-color: ${transformColorForCss colorscheme.normal.red};
-      }
-    '';
-  };
+  # colors come from stylix, prepended to waybar.css
+  xdg.configFile."waybar/config".source = ./waybar.json;
+  xdg.configFile."waybar/style.css".text =
+    lib.concatStrings (lib.mapAttrsToList (name: color: "@define-color ${name} ${color};\n")
+      (lib.getAttrs (map (n: "base0${n}") (lib.stringToCharacters "0123456789ABCDEF"))
+        config.lib.stylix.colors.withHashtag))
+    + builtins.readFile ./waybar.css;
 }
