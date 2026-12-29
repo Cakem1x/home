@@ -74,8 +74,7 @@ in {
       workspaceAutoBackAndForth = true;
       gaps = {
         inner = 6;
-        outer = 2;
-        smartGaps = true; # no gaps if there's only one window
+        outer = -6; # cancels out the inner gap at the screen edges, so there are only gaps between windows
       };
 
       startup = [

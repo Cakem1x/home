@@ -64,7 +64,7 @@ tooltip label {
 
 /* a thin line separates the window title from the workspaces */
 #window {
-    margin: 6px 0 6px 12px;
+    margin: 4px 0 4px 12px;
     padding: 0 12px;
     border-left: 1px solid @base03;
     color: @base04;

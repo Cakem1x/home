@@ -110,7 +110,7 @@
   "modules-center": [
     "clock"
   ],
-  "height": 30,
+  "height": 26,
   "spacing": 0,
   "clock": {
     "actions": {
