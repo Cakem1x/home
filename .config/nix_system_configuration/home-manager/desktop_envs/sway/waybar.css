@@ -17,8 +17,14 @@ tooltip {
     border-radius: 6px;
 }
 
-tooltip label {
+/* the gtk theme adds a shadow, which makes the text look blurry */
+tooltip * {
     color: @base05;
+    text-shadow: none;
+}
+
+tooltip label {
+    padding: 2px 4px;
 }
 
 /* workspaces */

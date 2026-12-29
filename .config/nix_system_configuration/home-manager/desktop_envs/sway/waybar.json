@@ -71,7 +71,6 @@
     "sway/window"
   ],
   "modules-right": [
-    "tray",
     "group/hardware",
     "idle_inhibitor",
     "backlight",
@@ -79,7 +78,8 @@
     "pulseaudio#output",
     "bluetooth",
     "network",
-    "battery"
+    "battery",
+    "tray"
   ],
   "network": {
     "format": "{ifname}",
