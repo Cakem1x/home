@@ -62,9 +62,16 @@ tooltip label {
     background-color: @base09;
 }
 
+/* a thin line separates the window title from the workspaces */
 #window {
+    margin: 6px 0 6px 12px;
     padding: 0 12px;
+    border-left: 1px solid @base03;
     color: @base04;
+}
+
+window#waybar.empty #window {
+    border-color: transparent;
 }
 
 /* status */

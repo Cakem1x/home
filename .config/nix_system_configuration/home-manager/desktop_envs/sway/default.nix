@@ -75,6 +75,7 @@ in {
       gaps = {
         inner = 6;
         outer = 2;
+        smartGaps = true; # no gaps if there's only one window
       };
 
       startup = [
