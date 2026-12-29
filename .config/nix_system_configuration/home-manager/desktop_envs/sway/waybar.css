@@ -30,6 +30,7 @@ tooltip label {
 /* workspaces */
 #workspaces button {
     padding: 0 10px;
+    font-weight: normal; /* the gtk theme makes buttons bold */
     color: @base04;
     background: transparent;
     box-shadow: none;
@@ -66,11 +67,6 @@ tooltip label {
     color: @base04;
 }
 
-#clock {
-    font-weight: bold;
-    color: @base06;
-}
-
 /* status */
 #tray,
 #cpu,
@@ -80,22 +76,18 @@ tooltip label {
 #idle_inhibitor,
 #backlight,
 #pulseaudio,
-#bluetooth,
-#network,
 #battery {
     padding: 0 8px;
 }
 
-#battery {
+#tray {
     padding-right: 12px;
 }
 
 /* inactive things fade into the background */
 #idle_inhibitor.deactivated,
 #pulseaudio.output.muted,
-#pulseaudio.input.source-muted,
-#bluetooth.off,
-#bluetooth.disabled {
+#pulseaudio.input.source-muted {
     color: @base03;
 }
 
@@ -108,8 +100,7 @@ tooltip label {
     color: @base0B;
 }
 
-#battery.warning:not(.charging),
-#network.disconnected {
+#battery.warning:not(.charging) {
     color: @base09;
 }
 
