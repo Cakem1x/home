@@ -49,5 +49,13 @@
     size = 16384;
   }];
 
+  # TLP itself is enabled by nixos-hardware
+  services.tlp.settings = {
+    CPU_ENERGY_PERF_POLICY_ON_BAT = "power";
+    CPU_BOOST_ON_AC = 1; # turn turbo back on when plugging in
+    CPU_BOOST_ON_BAT = 0;
+    USB_ALLOWLIST = "32ac:0002"; # let the HDMI expansion card autosuspend
+  };
+
   users.users.${username}.extraGroups = [ "dialout" ]; # access serial devices (e.g. for arduino dev)
 }
