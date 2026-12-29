@@ -113,24 +113,9 @@
   "height": 26,
   "spacing": 0,
   "clock": {
-    "actions": {
-      "on-scroll-backward": "shift_down",
-      "on-scroll-forward": "shift_up"
-    },
-    "calendar": {
-      "format": {
-        "months": "<span><b>{}</b></span>",
-        "today": "<span color='#268bd2'><b><u>{}</u></b></span>",
-        "weekdays": "<span><b>{}</b></span>",
-        "weeks": "<span color='#b58900'><b>W{}</b></span>"
-      },
-      "mode": "month",
-      "mode-mon-col": 3,
-      "weeks-pos": "right"
-    },
-    "tooltip": true,
-    "tooltip-format": "{calendar}",
-    "format": "{:%a %d. %b   %H:%M}"
+    "format": "{:%a %d. %b   %H:%M}",
+    "tooltip": false,
+    "on-click": "gsimplecal"
   },
   "group/hardware": {
     "orientation": "inherit",

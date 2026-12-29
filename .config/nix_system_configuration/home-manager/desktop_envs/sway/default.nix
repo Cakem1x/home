@@ -25,6 +25,7 @@ in {
     fuzzel # run applications
     waybar
     bluetui
+    gsimplecal # calendar popup, opened by clicking on waybar's clock
     networkmanagerapplet
     nerd-fonts.symbols-only # used in waybar
   ];
@@ -101,6 +102,7 @@ in {
           # vlc asks via org.freedesktop.ScreenSaver not to idle, which sway doesn't provide
           { criteria.app_id = "(?i)^(org\\.videolan\\.)?vlc$"; command = "inhibit_idle visible"; }
           { criteria.class = "(?i)^vlc$"; command = "inhibit_idle visible"; }
+          { criteria.app_id = "^gsimplecal$"; command = "floating enable, move position 44 ppt 0 ppt"; } # below the clock
           # steam games
           { criteria.class = "^steam_app_"; command = "inhibit_idle focus"; }
           { criteria.app_id = "^gamescope$"; command = "inhibit_idle focus"; }
@@ -181,6 +183,13 @@ in {
 
   # screenshots; settings are in ~/.config/flameshot/flameshot.ini, flameshot edits them itself
   services.flameshot.enable = true;
+
+  xdg.configFile."gsimplecal/config".text = ''
+    show_timezones = 0
+    show_week_numbers = 1
+    close_on_unfocus = 1
+    mainwindow_decorated = 0
+  '';
 
   # colors come from stylix, prepended to waybar.css
   xdg.configFile."waybar/config".source = ./waybar.json;
