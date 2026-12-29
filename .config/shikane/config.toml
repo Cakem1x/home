@@ -15,3 +15,77 @@ search = "n=eDP-1"
 enable = true
 scale = 1.5
 position = "0,0"
+
+# desk with two Samsung LS27D60xU
+[[profile]]
+name = "desk"
+
+[[profile.output]]
+search = "s=HK2Y901878"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "0,0"
+
+[[profile.output]]
+search = "s=HK2L100186"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "2560,0"
+
+# same, with the laptop docked; its screen goes to the right of the others
+[[profile]]
+name = "desk-laptop"
+
+[[profile.output]]
+search = "s=HK2Y901878"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "0,0"
+
+[[profile.output]]
+search = "s=HK2L100186"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "2560,0"
+
+[[profile.output]]
+search = "n=eDP-1"
+enable = true
+scale = 1.5
+position = "5120,0"
+
+# charcoal desk (GTX 1060: both screens at 100 Hz keeps VRAM clocked up, ~+13 W idle)
+[[profile]]
+name = "charcoal"
+
+[[profile.output]]
+search = "s=HK2Y901867"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "0,0"
+
+[[profile.output]]
+search = "s=HK2Y801725"
+enable = true
+mode = "2560x1440@59.951Hz"
+position = "2560,0"
+
+# same, with the Yamaha receiver connected (not used as a screen)
+[[profile]]
+name = "charcoal-receiver"
+
+[[profile.output]]
+search = "s=HK2Y901867"
+enable = true
+mode = "2560x1440@99.946Hz"
+position = "0,0"
+
+[[profile.output]]
+search = "s=HK2Y801725"
+enable = true
+mode = "2560x1440@59.951Hz"
+position = "2560,0"
+
+[[profile.output]]
+search = "m=RX-V375"
+enable = false

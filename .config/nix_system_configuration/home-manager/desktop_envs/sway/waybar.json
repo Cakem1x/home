@@ -9,7 +9,7 @@
       "󰃠"
     ],
     "tooltip": true,
-    "tooltip-format": "Sceen Brightness {percent}%"
+    "tooltip-format": "Screen Brightness {percent}%"
   },
   "battery": {
     "format": "{icon} {capacity}%",
@@ -74,7 +74,7 @@
     "max-volume": 100,
     "on-click": "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle",
     "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1%-",
-    "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SOURCE@ 1%+",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SOURCE@ 1%+",
     "on-click-right": "pavucontrol -t 4"
   },
   "pulseaudio#output": {
@@ -90,7 +90,7 @@
     "max-volume": 100,
     "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
     "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-",
-    "on-scroll-up": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+",
+    "on-scroll-up": "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 1%+",
     "on-click-right": "pavucontrol -t 3"
   },
   "sway/mode": {
