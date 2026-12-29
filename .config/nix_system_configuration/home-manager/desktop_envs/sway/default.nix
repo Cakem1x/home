@@ -56,6 +56,7 @@ in {
   };
   services.blueman-applet.enable = true;
   services.network-manager-applet.enable = true;
+  xsession.preferStatusNotifierItems = true; # waybar only shows this kind of tray icons (e.g. for nm-applet)
 
   # colors, fonts and wallpaper are set by stylix
   wayland.windowManager.sway = {

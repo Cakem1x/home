@@ -1,58 +1,42 @@
 * {
-    font-family: "Adwaita";
+    font-family: "Adwaita Sans", "Symbols Nerd Font";
     font-size: 10pt;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
 }
 
 window#waybar {
-    background: transparent;
-}
-
-.module {
-    border: 2px;
-    border-style: none none solid none;
-    padding: 2px;
-    margin: 0 2px;
-    border-color: @base02;
-}
-
-.module:hover {
-    border-color: @base0D;
-}
-
-.modules-right {
-	background-image: linear-gradient(180deg, @base00, @base01);;
-	border: 2px;
-    padding-left: 2px;
-    padding-right: 2px;
-	border-radius: 4px;
-	border-style: none solid solid none;
-}
-.modules-left {
-	background-image: linear-gradient(180deg, @base00, @base01);;
-	border: 2px;
-    padding-left: 2px;
-    padding-right: 2px;
-	border-radius: 4px;
-	border-style: none solid solid none;
-}
-
-#tray > .needs-attention {
-    -gtk-icon-effect: highlight;
-    background-color: @base08;
-}
-
-#network.disconnected {
-    background-color: @base0C;
-}
-
-#workspaces button {
-    padding: 0 6px;
+    background-color: @base01;
     color: @base05;
-    border-radius: 4px;
+}
+
+tooltip {
+    background-color: @base00;
+    border: 1px solid @base02;
+    border-radius: 6px;
+}
+
+tooltip label {
+    color: @base05;
+}
+
+/* workspaces */
+#workspaces button {
+    padding: 0 10px;
+    color: @base04;
+    background: transparent;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#workspaces button:hover {
+    background: @base00;
 }
 
 #workspaces button.visible {
-    background-color: @base02;
+    color: @base06;
+    background-color: @base00;
 }
 
 #workspaces button.focused {
@@ -66,11 +50,70 @@ window#waybar {
 }
 
 #mode {
+    padding: 0 10px;
     color: @base00;
-    background-color: @base0A;
+    background-color: @base09;
 }
 
+#window {
+    padding: 0 12px;
+    color: @base04;
+}
+
+#clock {
+    font-weight: bold;
+    color: @base06;
+}
+
+/* status */
+#tray,
+#cpu,
+#memory,
+#temperature,
+#load,
+#idle_inhibitor,
+#backlight,
+#pulseaudio,
+#bluetooth,
+#network,
+#battery {
+    padding: 0 8px;
+}
+
+#battery {
+    padding-right: 12px;
+}
+
+/* inactive things fade into the background */
+#idle_inhibitor.deactivated,
+#pulseaudio.output.muted,
+#pulseaudio.input.source-muted,
+#bluetooth.off,
+#bluetooth.disabled {
+    color: @base03;
+}
+
+/* only things that need attention get a color */
 #idle_inhibitor.activated {
+    color: @base0D;
+}
+
+#battery.charging {
+    color: @base0B;
+}
+
+#battery.warning:not(.charging),
+#network.disconnected {
+    color: @base09;
+}
+
+#battery.critical:not(.charging),
+#temperature.critical {
     color: @base00;
-    background-color: @base0D;
+    background-color: @base08;
+}
+
+#tray > .needs-attention {
+    -gtk-icon-effect: highlight;
+    background-color: @base08;
 }
