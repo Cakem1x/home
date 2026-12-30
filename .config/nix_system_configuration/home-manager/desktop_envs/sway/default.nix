@@ -54,6 +54,8 @@ in {
       terminal = "xdg-terminal-exec";
       menu = "${pkgs.fuzzel}/bin/fuzzel";
       workspaceAutoBackAndForth = true;
+      # sway starts on the workspace of the first binding, which would be 10 (Mod4+0) by default
+      defaultWorkspace = "workspace number \"${workspaces."1"}\"";
       gaps = {
         inner = 6;
         outer = -6; # cancels out the inner gap at the screen edges, so there are only gaps between windows
