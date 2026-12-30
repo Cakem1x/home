@@ -129,7 +129,23 @@ in {
     };
   };
 
-  programs.swaylock.enable = true;
+  # The image (see style/default.nix) is dark and has a padlock in the center, so
+  # that a locked screen doesn't look like an empty desktop.
+  programs.swaylock = {
+    enable = true;
+    settings = with config.lib.stylix.colors; {
+      # the ring goes around the padlock
+      indicator-radius = 80;
+      indicator-thickness = 8;
+      inside-color = lib.mkForce "00000000"; # keep the padlock visible while typing
+    } // lib.genAttrs [
+      # these states show a text, so hide the padlock behind it
+      "color" "inside-ver-color" "inside-wrong-color" "inside-clear-color" "inside-caps-lock-color"
+    ] (_: lib.mkForce base06-hex)
+    // lib.genAttrs [
+      "text-color" "text-ver-color" "text-wrong-color" "text-clear-color" "text-caps-lock-color"
+    ] (_: lib.mkForce base01-hex);
+  };
   stylix.targets.swaylock.enable = true;
 
   services.swayidle = {
